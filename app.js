@@ -11,7 +11,7 @@ function tasks(d){if(off(d)||d<K().cfg.start||d>K().cfg.end)return[];const n=pd(
 return K().cfg.tasks.filter(t=>t.wk?we:!t.days||t.days.includes(n)).map(t=>({...t,key:(t.wk?sat:d)+'|'+t.id}))}
 const acad=d=>off(d)?[]:K().cfg.week[pd(d).getDay()]||[];
 const chip=s=>`<span class="chip" style="--c:${C[s]}">${s}</span>`;
-function words(){return [...BASE.split('\n').map(l=>[...l.split('|'),1]),...K().extra]}
+function words(){const m=new Map(BASE.split("\n").map(l=>l.split("|")).map(x=>[x[0],[...x,1]]));(K().extra||[]).forEach(x=>m.set(x[0],m.has(x[0])?Object.assign([...m.get(x[0])],{1:x[1]}):x));return [...m.values()]}
 const due=()=>words().filter(w=>K().srs[w[0]]&&K().srs[w[0]].due<=today());
 const act=()=>K().days[today()]=K().days[today()]||{ok:0,n:0};
 function streak(){let d=today(),n=0;if(!K().days[d])d=add(d,-1);while(K().days[d]){n++;d=add(d,-1)}return n}
@@ -20,7 +20,7 @@ if(r>0){act().ok++;s.due=add(today(),[1,3,7,14][Math.min(s.box,3)]);s.box++}else
 const say=w=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(w);u.lang='en-US';u.rate=.8;speechSynthesis.speak(u)};
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const btn=(a,t,c='',v='')=>`<button class="${c}" data-a="${a}" data-v="${esc(v)}">${t}</button>`;
-function pool(){return words().filter(w=>w[4]==K().level&&(!V.theme||w[2]==V.theme)&&(!V.fav||K().fav[w[0]])&&(w[0]+w[1]).includes(V.q))}
+function pool(){return words().filter(w=>w[4]==K().level&&w[2]!='책 단어'&&(!V.theme||w[2]==V.theme)&&(!V.fav||K().fav[w[0]])&&(w[0]+w[1]).toLowerCase().includes(V.q))}
 function start(list){V.deck=list||shuf(pool()).sort((a,b)=>!!K().srs[a[0]]-!!K().srs[b[0]]).slice(0,K().goal);V.i=0;next(0)}
 function next(n){V.i+=n;V.flip=V.res=V.opts=null;const w=V.deck&&V.deck[V.i];if(w&&V.mode.startsWith('q')&&V.mode!='qs'){const f=V.mode=='qm'?1:0;V.opts=shuf([w,...shuf(words().filter(x=>x[0]!=w[0]&&x[1]!=w[1])).slice(0,3)]).map(x=>x[f])}render();if(w&&V.mode=='ql')say(w[0])}
 function home(){const d=sel,now=d==today(),list=tasks(d),log=K().log,done=list.filter(t=>log[t.key]?.done).length,o=off(d);
@@ -35,7 +35,7 @@ let h=`<h1>영단어</h1><small>외운 단어 ${learned} · 정답률 ${t[1]?Mat
 <div class="row">${[['blink','깜빡이'],['flash','플래시카드'],['qm','뜻 고르기'],['qs','철자 쓰기'],['ql','듣고 고르기']].map(m=>btn('mode',m[1],V.mode==m[0]?'on':'',m[0])).join('')}</div>
 <div class="row"><select data-a="level">${['초등','중·고 공통','고등 심화'].map((x,i)=>`<option value="${i+1}" ${K().level==i+1?'selected':''}>${x}</option>`).join('')}</select><select data-a="theme"><option value="">모든 주제</option>${themes.map(x=>`<option ${V.theme==x?'selected':''}>${esc(x)}</option>`).join('')}</select><select data-a="goal">${[10,20,30].map(x=>`<option value="${x}" ${K().goal==x?'selected':''}>하루 ${x}개</option>`).join('')}</select>${btn('favf','즐겨찾기만',V.fav?'on':'')}</div>`;
 const w=V.deck&&V.deck[V.i];
-if(!V.deck)h+=`<div class="row">${btn('start','오늘 단어 시작','cta')}${btn('review','복습 '+due().length+'개')}${btn('addw','모르는 단어 추가')}</div><div class="row"><input data-a="q" placeholder="단어 검색" value="${esc(V.q)}"></div>${pool().map(x=>`<div class="item"><div><b>${esc(x[0])}</b> ${esc(x[1])}</div>${btn('say','듣기','',x[0])}${btn('fav',K().fav[x[0]]?'★':'☆','',x[0])}</div>`).join('')||'<p>이 조건의 단어가 없어요. CSV로 추가할 수 있어요.</p>'}`;
+if(!V.deck)h+=`<div class="row">${btn('start','오늘 단어 시작','cta')}${btn('review','복습 '+due().length+'개')}${btn('addw','모르는 단어 추가')}</div><div class="row"><input data-a="q" placeholder="단어 검색" value="${esc(V.q)}"></div>${(V.q?found():pool()).map(x=>`<div class="item"><div><b>${esc(x[0])}</b> ${esc(x[1])}</div>${btn('say','듣기','',x[0])}${btn('fav',K().fav[x[0]]?'★':'☆','',x[0])}</div>`).join('')||online()}`;
 else if(!w)h+=`<div class="card"><p class="word">끝!</p>${btn('quit','목록으로','cta')}</div>`;
 else{const q=V.mode[0]=='q',hide=V.mode=='qs'?w[1]:V.mode=='ql'?'잘 들어 보세요':w[0];
 h+=`<small>${V.i+1}/${V.deck.length}</small><div class="card"><p class="word">${esc(q?hide:V.mode=='blink'&&V.flip?w[1]:w[0])}</p>${V.mode=='flash'&&V.flip?`<h2>${esc(w[1])}</h2><p>${esc(w[3])}</p>`:''}${V.res!=null?`<h2>${V.res?'정답이에요':'다시 기억해요'}: ${esc(w[0])} = ${esc(w[1])}</h2><p>${esc(w[3])}</p>`:''}</div><div class="row">${btn('say','발음 듣기','',w[0])}`;
@@ -48,7 +48,7 @@ h+=btn('quit','그만하기')+'</div>'}return h}
 function parent(){const rows=Object.entries(K().log).filter(e=>e[1].done||e[1].s).sort().reverse();
 return `<h1>부모 모드</h1><div class="row">${Object.keys(S.kids).map(n=>btn('kid',esc(n),n==S.cur?'on':'',n)).join('')}</div><div class="row">${btn('load','설정·단어·백업 불러오기')}${btn('backup','백업 저장','cta')}</div><small>단어 CSV 형식: 단어,뜻,주제,예문,레벨(1~3)</small><h2>학습 기록</h2>${rows.map(([k,l])=>{const[d,id]=k.split('|'),t=K().cfg.tasks.find(x=>x.id==id);return `<div class="item"><div>${d} ${t?t.title:id}</div><b>${l.s&&l.e?Math.max(1,Math.round((l.e-l.s)/6e4))+'분':l.done?'체크':'진행 중'}</b></div>`}).join('')||'<small>아직 기록이 없어요</small>'}`}
 function render(){clearTimeout(tm);if(!K()){$('#m').innerHTML=`<h1>방학 계획표</h1><p>처음 한 번, 설정 파일을 불러와 주세요.</p><div class="row">${btn('load','설정 파일 불러오기','cta')}</div>`;return}
-$('#m').innerHTML={home,plan,vocab,parent}[tab]();$('#n').innerHTML=[['home','오늘'],['plan','계획표'],['vocab','영단어'],['parent','부모']].map(x=>btn('tab',x[1],tab==x[0]?'on':'',x[0])).join('');
+$('#m').innerHTML={home,plan,vocab,parent,book}[tab]();$('#n').innerHTML=[['home','오늘'],['plan','계획표'],['vocab','영단어'],['book','영어책'],['parent','부모']].map(x=>btn('tab',x[1],tab==x[0]?'on':'',x[0])).join('');
 if(tab=='plan')$('#d'+sel)?.scrollIntoView({block:'nearest',inline:'start'});
 if(tab=='vocab'&&V.mode=='blink'&&V.deck?.[V.i]&&!V.paused)tm=setTimeout(()=>{if(V.flip){act().n+=0;next(1)}else{V.flip=true;render()}},V.speed*1000)}
 function answer(v){const w=V.deck[V.i];V.res=v.trim().toLowerCase()==w[V.mode=='qm'?1:0].toLowerCase();grade(w[0],V.res?1:-1);render()}
@@ -73,6 +73,6 @@ if(a=='backup'){const x=document.createElement('a');x.href=URL.createObjectURL(n
 render()});
 document.addEventListener('change',async e=>{const t=e.target,a=t.dataset.a;
 if(t.id=='f'){try{const f=t.files[0],x=await f.text();if(/csv$/i.test(f.name)){x.trim().split(/\r?\n/).forEach(l=>{const[w,m,th,ex,lv]=l.split(',');if(m&&!words().some(y=>y[0]==w))K().extra.push([w,m,th||'기타',ex||'',+lv||1])})}else{const j=JSON.parse(x);if(j.backup){if(confirm('지금 기록을 백업 내용으로 바꿀까요?'))S=j.backup}else{const o=S.kids[j.name]||{log:{},srs:{},days:{},fav:{},extra:[],goal:10,level:j.grade<=6?1:2};o.cfg=j;S.kids[j.name]=o;S.cur=j.name}}save();sel=cl(today())}catch(err){alert('파일을 읽지 못했어요.')}t.value=''}
-else if(a=='level'){K().level=+t.value;V.deck=null;save()}else if(a=='goal'){K().goal=+t.value;save()}else if(a=='theme'){V.theme=t.value;V.deck=null}else if(a=='speed')V.speed=+t.value;else if(a=='q')V.q=t.value;else return;render()});
+else if(a=='level'){K().level=+t.value;V.deck=null;save()}else if(a=='goal'){K().goal=+t.value;save()}else if(a=='theme'){V.theme=t.value;V.deck=null}else if(a=='speed')V.speed=+t.value;else if(a=='q')V.q=t.value.trim().toLowerCase();else return;render()});
 if(K())sel=cl(today());render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
